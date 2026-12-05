@@ -4,7 +4,12 @@ import type { CatalogExercise } from '@/api/exercises'
 import { ChevronLeftIcon } from '@/components/icons'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
-import { ruleBasedGenerator, type GeneratorProfile, type HistorySession } from '@/domain/generator'
+import {
+  ruleBasedGenerator,
+  type GeneratorExercise,
+  type GeneratorProfile,
+  type HistorySession,
+} from '@/domain/generator'
 import { doseExercise } from '@/domain/generator/dosing'
 import {
   activeSeconds,
@@ -249,27 +254,33 @@ function SwapPanel({
     limit: Infinity,
     scope: 'all',
   })
+  // Vorschlag der App für die Austauschübung (Rolle, Intensität, im Zirkel die Runden)
+  const propose = (alternative: GeneratorExercise) =>
+    doseExercise(alternative, exercise.role, {
+      intensity: session.workout.intensity,
+      volumeFactor: 1,
+      loadFactor: 1,
+      history,
+      fixedSets: exercise.inCircuit ? exercise.sets.length : undefined,
+    })
 
   return (
     <Card className="flex flex-col gap-3">
       <h2 className="font-semibold">„{exercise.exerciseName}" tauschen gegen:</h2>
       <SwapPicker
         suggestions={suggestions}
-        onPick={({ exercise: alternative }) => {
-          const dosed = doseExercise(alternative, exercise.role, {
-            intensity: session.workout.intensity,
-            volumeFactor: 1,
-            loadFactor: 1,
-            history,
-            fixedSets: exercise.inCircuit ? exercise.sets.length : undefined,
-          })
+        propose={(alternative) => propose(alternative).sets}
+        circuitRests={exercise.inCircuit ? exercise.sets.map((s) => s.target.restSec) : undefined}
+        onPick={({ exercise: alternative }, dose) => {
+          const dosed = propose(alternative)
+          const planned = dose?.sets ?? dosed.sets
           // Im Zirkel bleiben die Pausen an ihrer Position (Rundenpause nach der letzten Übung)
           const sets = exercise.inCircuit
-            ? dosed.sets.map((s, i) => ({
+            ? planned.map((s, i) => ({
                 ...s,
                 restSec: exercise.sets[i]?.target.restSec ?? s.restSec,
               }))
-            : dosed.sets
+            : planned
           apply((s, _now, newId) =>
             replaceExercise(
               s,
@@ -277,9 +288,9 @@ function SwapPanel({
               {
                 slug: alternative.slug,
                 name: alternative.name,
-                measurement: alternative.measurement,
+                measurement: dose?.measurement ?? alternative.measurement,
                 sets,
-                note: dosed.note,
+                note: dose ? undefined : dosed.note,
               },
               newId,
             ),

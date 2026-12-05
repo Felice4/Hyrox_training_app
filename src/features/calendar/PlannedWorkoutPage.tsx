@@ -10,6 +10,7 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { Spinner } from '@/components/ui/Spinner'
 import {
   addSkill,
+  proposeSwap,
   removeSkill,
   ruleBasedGenerator,
   swapExercise,
@@ -408,12 +409,22 @@ function WorkoutView({
         onAdd: (exercise, placement) => onChange(addMovement(workout, exercise, placement)),
         onRemove: (slug) => onChange(removeMovement(workout, slug)),
       }}
-      onSwap={(blockIndex, itemIndex, suggestion) =>
+      proposeFor={(blockIndex, itemIndex, exercise) =>
+        proposeSwap(workout, blockIndex, itemIndex, exercise, {
+          level: profile.trainingLevel,
+          history: data.history,
+        }).sets
+      }
+      onSwap={(blockIndex, itemIndex, suggestion, dose) =>
         onChange(
-          swapExercise(workout, blockIndex, itemIndex, suggestion.exercise, {
-            level: profile.trainingLevel,
-            history: data.history,
-          }),
+          swapExercise(
+            workout,
+            blockIndex,
+            itemIndex,
+            suggestion.exercise,
+            { level: profile.trainingLevel, history: data.history },
+            dose,
+          ),
         )
       }
     />

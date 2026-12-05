@@ -1,7 +1,13 @@
 import { useState, type ReactNode } from 'react'
 import { SearchIcon } from '@/components/icons'
 import { TextField } from '@/components/ui/TextField'
-import type { ExerciseSuggestion } from '@/domain/generator'
+import type {
+  ExerciseSuggestion,
+  GeneratorExercise,
+  PlannedSet,
+  SwapDose,
+} from '@/domain/generator'
+import { SwapDetail } from './SwapDetail'
 
 /** Anzahl der Vorschläge, bevor die Suche nötig ist. */
 const SHORT_LIST = 5
@@ -18,17 +24,39 @@ const normalize = (text: string) =>
  * Austausch einer Übung: zuerst die besten Vorschläge, auf Wunsch alle ähnlichen Übungen
  * oder alle Übungen der Bibliothek (inkl. eigener) mit Suche. `suggestions` stammt aus
  * `suggestAlternatives({ scope: 'all' })`: ähnliche zuerst (`related`), dann alle übrigen.
+ * Antippen öffnet die Übung (Beschreibung, Ablauf) mit eigener Dosierung (`SwapDetail`).
  */
 export function SwapPicker({
   suggestions,
+  propose,
+  circuitRests,
   onPick,
 }: {
   suggestions: readonly ExerciseSuggestion[]
-  onPick: (suggestion: ExerciseSuggestion) => void
+  /** Vorschlag der App für eine Übung an dieser Stelle (Grundlage der Dosierung) */
+  propose: (exercise: GeneratorExercise) => PlannedSet[]
+  /** Im Zirkel: Pausen je Runde */
+  circuitRests?: readonly number[] | undefined
+  /** `dose` fehlt, wenn der Vorschlag der App unverändert übernommen wird */
+  onPick: (suggestion: ExerciseSuggestion, dose: SwapDose | undefined) => void
 }) {
   const related = suggestions.filter((s) => s.related)
   const [mode, setMode] = useState<Mode>(related.length > 0 ? 'short' : 'all')
   const [query, setQuery] = useState('')
+  const [chosen, setChosen] = useState<ExerciseSuggestion | null>(null)
+
+  if (chosen) {
+    return (
+      <SwapDetail
+        key={chosen.exercise.slug}
+        suggestion={chosen}
+        proposed={propose(chosen.exercise)}
+        circuitRests={circuitRests}
+        onBack={() => setChosen(null)}
+        onConfirm={(dose) => onPick(chosen, dose)}
+      />
+    )
+  }
 
   if (suggestions.length === 0) {
     return (
@@ -96,7 +124,7 @@ export function SwapPicker({
           <button
             key={suggestion.exercise.slug}
             type="button"
-            onClick={() => onPick(suggestion)}
+            onClick={() => setChosen(suggestion)}
             className="flex min-h-12 shrink-0 flex-col items-start justify-center rounded-xl border border-line bg-surface-raised px-4 py-2 text-left transition duration-200 hover:border-line-strong hover:bg-surface-high active:scale-[0.99]"
           >
             <span className="font-medium">{suggestion.exercise.name}</span>

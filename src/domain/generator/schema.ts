@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { MEASUREMENTS } from '@/data/exercises/vocabulary'
 import { BLOCK_TYPES, FOCUSES, INTENSITIES, SLOT_ROLES } from './types'
 
 /**
@@ -25,6 +26,7 @@ export const workoutItemSchema = z.strictObject({
   note: z.string().optional(),
   estimatedSec: z.number().min(0),
   skillSlug: z.string().min(1).optional(),
+  measurement: z.enum(MEASUREMENTS).optional(),
 })
 
 export const workoutBlockSchema = z.strictObject({

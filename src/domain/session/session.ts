@@ -34,7 +34,7 @@ export function createSession(
       id: newId(),
       exerciseSlug: item.exerciseSlug,
       exerciseName: item.exerciseName,
-      measurement: measurementOf(item.exerciseSlug),
+      measurement: item.measurement ?? measurementOf(item.exerciseSlug),
       role: item.role,
       block: block.type,
       inCircuit: block.rounds !== undefined,

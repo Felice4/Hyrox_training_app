@@ -8,7 +8,10 @@ import { Card } from '@/components/ui/Card'
 import type {
   ExerciseSuggestion,
   GeneratedWorkout,
+  GeneratorExercise,
+  PlannedSet,
   SkillPractice,
+  SwapDose,
   WorkoutItem,
 } from '@/domain/generator'
 import { circuitRest, describeRest, summarizeItem } from './describe'
@@ -27,7 +30,15 @@ interface WorkoutPreviewProps {
   onSwitchToRecovery: () => void
   /** Liefert alle Übungen zum Austausch: ähnliche zuerst (`related`), dann alle übrigen */
   alternativesFor: (exerciseSlug: string) => ExerciseSuggestion[]
-  onSwap: (blockIndex: number, itemIndex: number, suggestion: ExerciseSuggestion) => void
+  /** Vorschlag der App für eine Austauschübung an dieser Stelle (Grundlage der Dosierung) */
+  proposeFor: (blockIndex: number, itemIndex: number, exercise: GeneratorExercise) => PlannedSet[]
+  /** `dose` = eigene Dosierung des Nutzers; fehlt sie, gilt der Vorschlag der App */
+  onSwap: (
+    blockIndex: number,
+    itemIndex: number,
+    suggestion: ExerciseSuggestion,
+    dose: SwapDose | undefined,
+  ) => void
   onStart: () => void
   /** Rücksprung aus den Übungsdetails (Standard: Training) */
   backTo?: string
@@ -54,6 +65,7 @@ export function WorkoutPreview({
   onEdit,
   onSwitchToRecovery,
   alternativesFor,
+  proposeFor,
   onSwap,
   onStart,
   backTo = '/training',
@@ -176,8 +188,10 @@ export function WorkoutPreview({
                       <div className="mt-3">
                         <SwapPicker
                           suggestions={alternativesFor(item.exerciseSlug)}
-                          onPick={(suggestion) => {
-                            onSwap(blockIndex, itemIndex, suggestion)
+                          propose={(exercise) => proposeFor(blockIndex, itemIndex, exercise)}
+                          circuitRests={inCircuit ? item.sets.map((s) => s.restSec) : undefined}
+                          onPick={(suggestion, dose) => {
+                            onSwap(blockIndex, itemIndex, suggestion, dose)
                             setSwapping(null)
                           }}
                         />

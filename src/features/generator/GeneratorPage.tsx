@@ -10,6 +10,7 @@ import type { ProfileDetails } from '@/api/profile'
 import { toReadinessInput } from '@/api/readiness'
 import {
   addSkill,
+  proposeSwap,
   removeSkill,
   ruleBasedGenerator,
   swapExercise,
@@ -246,13 +247,23 @@ function Generator({
           onRemove: (slug) =>
             setStored({ ...stored, workout: removeMovement(stored.workout, slug) }),
         }}
-        onSwap={(blockIndex, itemIndex, suggestion) =>
+        proposeFor={(blockIndex, itemIndex, exercise) =>
+          proposeSwap(stored.workout, blockIndex, itemIndex, exercise, {
+            level: profile.trainingLevel,
+            history,
+          }).sets
+        }
+        onSwap={(blockIndex, itemIndex, suggestion, dose) =>
           setStored({
             ...stored,
-            workout: swapExercise(stored.workout, blockIndex, itemIndex, suggestion.exercise, {
-              level: profile.trainingLevel,
-              history,
-            }),
+            workout: swapExercise(
+              stored.workout,
+              blockIndex,
+              itemIndex,
+              suggestion.exercise,
+              { level: profile.trainingLevel, history },
+              dose,
+            ),
           })
         }
       />

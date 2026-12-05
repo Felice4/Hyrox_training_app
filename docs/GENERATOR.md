@@ -208,6 +208,18 @@ Skill-Übungen erscheinen nur als Ersatz für Skill-Übungen. Die Oberfläche ze
 
 **Freier Tausch (6.6, Wunsch des Nutzers):** Mit `scope: 'all'` hängt `suggestAlternatives` nach den ähnlichen Übungen (`related: true`, Reihenfolge unverändert) alle übrigen Übungen der Bibliothek an (`related: false`, Grund = Kategorie). Dabei sind auch Skill-Übungen erlaubt. Weiterhin gelten die Filter des Generators (Geräte, Einschränkungen, ausgeblendete Übungen), und Movement-Übungen werden nur untereinander getauscht. Der `SwapPicker` zeigt die 5 besten ähnlichen Vorschläge und darunter „Alle ähnlichen Übungen durchsuchen“ sowie „Alle Übungen der Bibliothek durchsuchen“. In der Suche wechselt ein Umschalter zwischen „Ähnliche“ und „Alle Übungen“; gesucht wird in Name und Kategorie.
 
+**Übung ansehen und selbst dosieren (6.7, Wunsch des Nutzers):** Ein Tipp auf eine Übung in der Auswahl tauscht noch nicht. Zuerst öffnet sich `SwapDetail`. Dort stehen Kategorie, Kurzbeschreibung, „So geht's“ (Ablauf, aufklappbar) und bei Movement-Übungen das Video. Darunter folgt die Dosierung (`DoseEditor`):
+- **Art:** Wiederholungen, Zeit oder Strecke; Kalorien nur bei Übungen, die in Kalorien gemessen werden.
+- **Werte:** Sätze, Wert je Satz, Gewicht (nur bei Übungen mit Gewicht oder Gerät, freiwillig) und Pause.
+- **Zirkel:** Satzzahl und Pausen geben die Runden vor.
+- **Vorbelegung:** der Vorschlag der App für diese Stelle (`proposeSwap` bzw. `doseExercise` im Training).
+- **Unverändert übernommen:** Es gilt genau der Vorschlag der App, inklusive Aufwärmsätzen und Progressionshinweis.
+- **Geändert:** Es entstehen gleiche Sätze der Satzart der Rolle (`setsFromDose`).
+- **Erfassung im Training:** Sie richtet sich nach der gewählten Art (`measurementForDose`, z. B. `time` statt `reps`). Weicht sie von der Messart der Übung ab, steht sie als `measurement` am Workout-Eintrag. `createSession` übernimmt sie, im laufenden Training gilt sie über `replaceExercise`.
+- **Datenbank:** Keine Änderung nötig. Sätze speichern alle Werte, Verlauf und Statistik werten nur vorhandene Werte aus.
+
+Logik in `src/domain/generator/customDose.ts` (getestet).
+
 Danach werden dieselben Filter wie im Pool (Equipment, Einschränkungen, ausgeblendet) angewendet. Sortiert wird nach Ähnlichkeit (Muskelüberlappung, Messart gleich) und Präferenz. Die Dosierung wird übernommen bzw. für die neue Messart umgerechnet. Gewichte werden **nicht** übertragen, wenn sich das Gerät ändert.
 
 ---

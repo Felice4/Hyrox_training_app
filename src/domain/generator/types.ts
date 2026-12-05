@@ -2,6 +2,7 @@ import type { ExerciseDefinition } from '@/data/exercises/schema'
 import type {
   Equipment,
   HyroxStation,
+  Measurement,
   MuscleGroup,
   Preference,
   StressRegion,
@@ -225,6 +226,11 @@ export interface WorkoutItem {
   estimatedSec: number
   /** Skill-Block: zu welchem Skill-Ziel die Übung gehört */
   skillSlug?: string | undefined
+  /**
+   * Eigene Erfassung statt der Messart der Übung, z. B. „Zeit" bei einer Übung mit
+   * Wiederholungen (vom Nutzer beim Austausch gewählt, docs/GENERATOR.md §4)
+   */
+  measurement?: Measurement | undefined
 }
 
 export interface WorkoutBlock {

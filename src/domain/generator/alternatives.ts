@@ -1,4 +1,4 @@
-import type { Category, Equipment } from '@/data/exercises/vocabulary'
+import type { Category, Equipment, Measurement } from '@/data/exercises/vocabulary'
 import {
   CATEGORY_LABELS,
   HYROX_STATION_LABELS,
@@ -147,10 +147,41 @@ export interface SwapContext {
   history: readonly HistorySession[]
 }
 
+/** Vom Nutzer gewählte Dosierung beim Austausch (statt der vom Generator berechneten). */
+export interface SwapDose {
+  sets: PlannedSet[]
+  /** Erfassung im Training (z. B. Zeit statt Wiederholungen) */
+  measurement: Measurement
+}
+
+/**
+ * Vorschlag des Generators für die Austauschübung an dieser Stelle (Rolle, Intensität,
+ * im Zirkel die Rundenzahl) – Grundlage für die eigene Dosierung beim Austausch.
+ */
+export function proposeSwap(
+  workout: GeneratedWorkout,
+  blockIndex: number,
+  itemIndex: number,
+  replacement: GeneratorExercise,
+  context: SwapContext,
+): { sets: PlannedSet[]; note?: string | undefined } {
+  const block = workout.blocks[blockIndex]
+  const item = block?.items[itemIndex]
+  if (!block || !item) return { sets: [] }
+  return doseExercise(replacement, item.role, {
+    intensity: workout.intensity,
+    volumeFactor: 1,
+    loadFactor: 1,
+    history: context.history,
+    fixedSets: block.rounds,
+  })
+}
+
 /**
  * Tauscht eine Übung im fertigen Workout aus. Die Rolle bleibt (z. B. „Hauptübung Kraft"),
  * Sätze werden für die neue Übung neu dosiert; im Zirkel bleiben Runden und Pausen erhalten.
  * Gewichte werden nicht übertragen – nur aus der eigenen Leistung mit der neuen Übung.
+ * Mit `dose` gelten die Sätze des Nutzers (im Zirkel mit den Runden und Pausen des Blocks).
  */
 export function swapExercise(
   workout: GeneratedWorkout,
@@ -158,23 +189,19 @@ export function swapExercise(
   itemIndex: number,
   replacement: GeneratorExercise,
   context: SwapContext,
+  dose?: SwapDose,
 ): GeneratedWorkout {
   const block = workout.blocks[blockIndex]
   const item = block?.items[itemIndex]
   if (!block || !item) return workout
 
   const inCircuit = block.rounds !== undefined
-  const dosed = doseExercise(replacement, item.role, {
-    intensity: workout.intensity,
-    volumeFactor: 1,
-    loadFactor: 1,
-    history: context.history,
-    fixedSets: inCircuit ? block.rounds : undefined,
-  })
+  const dosed = proposeSwap(workout, blockIndex, itemIndex, replacement, context)
   // Im Zirkel bleiben die Pausen an ihrer Position (nur nach der letzten Übung einer Runde)
+  const planned = dose?.sets ?? dosed.sets
   const sets: PlannedSet[] = inCircuit
-    ? dosed.sets.map((set, i) => ({ ...set, restSec: item.sets[i]?.restSec ?? set.restSec }))
-    : dosed.sets
+    ? planned.map((set, i) => ({ ...set, restSec: item.sets[i]?.restSec ?? set.restSec }))
+    : planned
 
   const newItem = {
     exerciseSlug: replacement.slug,
@@ -182,8 +209,10 @@ export function swapExercise(
     role: item.role,
     sets,
     // Skill-Block: Zuordnung und Hinweis zur Stufe bleiben
-    note: item.role === 'skill' ? item.note : dosed.note,
+    note: item.role === 'skill' ? item.note : dose ? undefined : dosed.note,
     skillSlug: item.skillSlug,
+    measurement:
+      dose && dose.measurement !== replacement.measurement ? dose.measurement : undefined,
     estimatedSec: estimateWorkoutItem(sets, replacement, context.level, block.type, inCircuit),
   }
   const blocks = workout.blocks.map((b, bi) =>

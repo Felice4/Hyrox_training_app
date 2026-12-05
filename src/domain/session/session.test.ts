@@ -415,3 +415,30 @@ describe('Auswertung', () => {
     expect(sessionProgress(s)).toEqual({ completedSets: 1, totalSets: 7 })
   })
 })
+
+describe('createSession – eigene Erfassung', () => {
+  it('übernimmt die beim Austausch gewählte Erfassung statt der Messart der Übung', () => {
+    const custom: GeneratedWorkout = {
+      ...workout,
+      blocks: [
+        {
+          type: 'main',
+          items: [
+            {
+              exerciseSlug: 'pull-up',
+              exerciseName: 'Klimmzug',
+              role: 'strength_main',
+              estimatedSec: 200,
+              measurement: 'time',
+              sets: [{ type: 'working', durationSec: 30, restSec: 60 }],
+            },
+          ],
+        },
+      ],
+    }
+    const s = createSession(custom, T0, idFactory(), measurementOf)
+    expect(measurementOf('pull-up')).not.toBe('time')
+    expect(s.exercises[0]?.measurement).toBe('time')
+    expect(s.exercises[0]?.sets[0]?.target.durationSec).toBe(30)
+  })
+})

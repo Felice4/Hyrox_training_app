@@ -20,8 +20,8 @@ export const ruleBasedGenerator: WorkoutGenerator = {
   suggestAlternatives,
 }
 
-export { swapExercise } from './alternatives'
-export type { AlternativeInput, ExerciseSuggestion, SwapContext } from './alternatives'
+export { proposeSwap, swapExercise } from './alternatives'
+export type { AlternativeInput, ExerciseSuggestion, SwapContext, SwapDose } from './alternatives'
 export { generatedWorkoutSchema } from './schema'
 export * from './types'
 export {

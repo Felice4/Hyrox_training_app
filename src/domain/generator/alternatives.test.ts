@@ -216,6 +216,43 @@ describe('swapExercise', () => {
     })
     expect(swapped.blocks[blockIndex]?.items[itemIndex]?.sets).toHaveLength(block.rounds ?? 0)
   })
+
+  it('übernimmt eine eigene Dosierung samt Erfassung', () => {
+    const workout = generateWorkout(makeInput({ focus: 'strength' }))
+    const blockIndex = workout.blocks.findIndex((b) => b.type === 'main')
+    const replacement = bySlug.get('goblet-squat')
+    if (!replacement) throw new Error('Testdaten fehlen')
+    const sets = [1, 2].map(() => ({ type: 'working' as const, durationSec: 40, restSec: 30 }))
+
+    const swapped = swapExercise(
+      workout,
+      blockIndex,
+      0,
+      replacement,
+      { level: 'intermediate', history: [] },
+      { sets, measurement: 'time' },
+    )
+    const item = swapped.blocks[blockIndex]?.items[0]
+    expect(item?.sets).toEqual(sets)
+    expect(item?.measurement).toBe('time')
+    expect(item?.note).toBeUndefined()
+    expect(item?.estimatedSec).toBeGreaterThanOrEqual(80)
+    expect(generatedWorkoutSchema.safeParse(swapped).success).toBe(true)
+
+    // Gleiche Messart wie die Übung → keine eigene Erfassung nötig
+    const same = swapExercise(
+      workout,
+      blockIndex,
+      0,
+      replacement,
+      { level: 'intermediate', history: [] },
+      {
+        sets: [{ type: 'working', reps: 12, weightKg: 20, restSec: 60 }],
+        measurement: 'weight_reps',
+      },
+    )
+    expect(same.blocks[blockIndex]?.items[0]?.measurement).toBeUndefined()
+  })
 })
 
 describe('generatedWorkoutSchema', () => {
