@@ -60,7 +60,7 @@ export function usePlannedWorkout(id: string) {
   return useQuery({
     queryKey: [...plannedWorkoutsKey(userId), 'single', id],
     queryFn: () => fetchPlannedWorkout(supabase, id),
-    enabled: userId !== undefined,
+    enabled: userId !== undefined && id !== '',
   })
 }
 

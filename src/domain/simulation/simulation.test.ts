@@ -15,6 +15,7 @@ import {
   raceElapsed,
   recordSplit,
   segmentElapsed,
+  simulationChoiceOf,
   simulationStats,
   splitDeltas,
   splitTimes,
@@ -76,6 +77,21 @@ describe('Formate und Abschnitte', () => {
         )
       }
     }
+  })
+
+  it('erkennt Format und Division einer geplanten Simulation', () => {
+    for (const format of SIMULATION_FORMATS) {
+      for (const division of DIVISIONS) {
+        const workout = buildSimulationWorkout(format, division, 7)
+        expect(simulationChoiceOf(workout), `${format} ${division}`).toEqual({ format, division })
+      }
+    }
+    // Der Wettkampfplan hängt Hinweise an – bleibt erkennbar
+    const race = buildSimulationWorkout('half_2', 'pro_men')
+    expect(
+      simulationChoiceOf({ ...race, explanation: [...race.explanation, 'Renntempo …'] }),
+    ).toEqual({ format: 'half_2', division: 'pro_men' })
+    expect(simulationChoiceOf({ ...race, generatorVersion: 'rules-1.2.1' })).toBeUndefined()
   })
 })
 

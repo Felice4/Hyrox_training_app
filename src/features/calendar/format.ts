@@ -1,13 +1,21 @@
 import type { PlannedWorkout } from '@/api/weekPlans'
 import { RACE_SESSION_LABELS } from '@/domain/race/sessions'
+import { isSimulationWorkout } from '@/domain/simulation/simulation'
 import { FOCUS_LABELS } from '@/features/generator/labels'
 import { addDays, weekdayOf } from './week'
 
-/** Name einer geplanten Einheit: Titel (Trainer), Wettkampf-Einheit oder Schwerpunkt. */
+/**
+ * Name einer geplanten Einheit: Titel (Trainer), Wettkampf-Einheit, selbst gewählte
+ * HYROX-Simulation oder Schwerpunkt.
+ */
 export function plannedTitle(
-  planned: Pick<PlannedWorkout, 'title' | 'raceSessionType' | 'focus'>,
+  planned: Pick<PlannedWorkout, 'title' | 'raceSessionType' | 'focus'> &
+    Partial<Pick<PlannedWorkout, 'workout'>>,
 ): string {
   if (planned.title) return planned.title
+  if (planned.workout && isSimulationWorkout(planned.workout) && !planned.raceSessionType) {
+    return 'HYROX-Simulation'
+  }
   if (planned.raceSessionType) return RACE_SESSION_LABELS[planned.raceSessionType]
   return FOCUS_LABELS[planned.focus]
 }

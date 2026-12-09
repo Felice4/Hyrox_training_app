@@ -5,9 +5,11 @@ import { createSession, finishSession } from '@/domain/session/session'
 import type { ActiveSession } from '@/domain/session/types'
 import {
   DIVISION_LABELS,
+  DIVISIONS,
   formatPlan,
   RUN_EXERCISE,
   SIMULATION_FORMAT_LABELS,
+  SIMULATION_FORMATS,
   type Division,
   type SimulationFormat,
   type StationKey,
@@ -114,6 +116,37 @@ export function buildSimulationWorkout(
     ],
     recoverySuggested: false,
   }
+}
+
+/** Ist das Workout eine Simulation (z. B. im Plan gespeichert oder aus dem Wettkampfplan)? */
+export const isSimulationWorkout = (workout: Pick<GeneratedWorkout, 'generatorVersion'>) =>
+  workout.generatorVersion === SIMULATION_VERSION
+
+/**
+ * Format und Division eines Simulations-Workouts – damit eine geplante Simulation mit
+ * derselben Wahl an der Rennuhr startet. `undefined`, wenn es keine (passende) Simulation ist.
+ */
+export function simulationChoiceOf(
+  workout: GeneratedWorkout,
+): { format: SimulationFormat; division: Division } | undefined {
+  if (!isSimulationWorkout(workout)) return undefined
+  const items = workout.blocks.flatMap((b) => b.items)
+  const signature = (list: readonly WorkoutItem[]) =>
+    JSON.stringify(list.map((i) => [i.exerciseSlug, i.sets]))
+  const actual = signature(items)
+  for (const format of SIMULATION_FORMATS) {
+    for (const division of DIVISIONS) {
+      const built = buildSimulationWorkout(format, division)
+      // Open Männer und Pro Frauen haben dieselben Gewichte → zusätzlich die Beschreibung
+      if (
+        built.explanation[0] === workout.explanation[0] &&
+        signature(built.blocks.flatMap((b) => b.items)) === actual
+      ) {
+        return { format, division }
+      }
+    }
+  }
+  return undefined
 }
 
 /** Neue Simulation (Rennuhr noch nicht gestartet). */

@@ -36,7 +36,9 @@ Die Division wird beim Start gewählt; Vorauswahl aus dem Profil (Geschlecht), d
 3. **Abschluss** wie jedes Training (Anstrengung, Notiz). Danach Ergebnis: Gesamtzeit, Differenz zur letzten Simulation, bei „Komplett" zur Wettkampf-Bestzeit, alle Abschnitte mit Differenz, die drei größten Zeitverluste markiert.
 4. **Statistik → HYROX:** je Format letzte und beste Simulation, Laufen gesamt (Ø je km inkl. Roxzone) und Stationen gesamt mit der längsten Station, Verlauf der Gesamtzeit (bei „Komplett" mit Linie der Wettkampf-Bestzeit), Tabelle „letzte vs. beste Zeit je Abschnitt", Liste aller Simulationen (öffnet das Training).
 
-Der Generator plant Simulationen nicht automatisch ein; keine GPS-Messung.
+5. **Aus dem Kalender (6.8):** Jede geplante Einheit bietet „Stattdessen HYROX-Simulation“ (`/training/simulation?planned=<id>`). Liegt die Einheit an einem anderen Tag, lässt sie sich im Plan durch die Simulation ersetzen („Für <Tag> im Plan speichern“) oder gleich heute starten (die Einheit wird auf heute verschoben). Eine gestartete Simulation ist mit der Einheit verknüpft und markiert sie nach dem Speichern als erledigt. Im Plan gespeicherte Simulationen (und die des Wettkampfplans) zeigen „Mit Rennuhr absolvieren“ und starten mit demselben Format und derselben Division (`simulationChoiceOf`).
+
+Der Generator plant Simulationen außerhalb des Wettkampfplans nicht automatisch ein; keine GPS-Messung.
 
 ---
 

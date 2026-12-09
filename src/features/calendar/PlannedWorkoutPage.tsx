@@ -19,6 +19,7 @@ import {
 } from '@/domain/generator'
 import { filterPool } from '@/domain/generator/pool'
 import { addMovement, removeMovement } from '@/domain/movement/placement'
+import { isSimulationWorkout } from '@/domain/simulation/simulation'
 import { GeneratorForm } from '@/features/generator/GeneratorForm'
 import { newSeed, toGeneratorProfile, toSkillBlockSetting } from '@/features/generator/inputs'
 import { skillOptions } from '@/features/generator/skillOptions'
@@ -148,6 +149,8 @@ function PlannedDetail({ planned, data }: { planned: PlannedWorkout; data: Plann
   const isPast = planned.date < today
   const editable = !completed && !isPast
   const profile = toGeneratorProfile(data.details)
+  const isSimulation =
+    planned.raceSessionType === 'simulation' || (workout !== null && isSimulationWorkout(workout))
 
   function save(change: PlannedWorkoutChange, onSaved?: () => void) {
     update.mutate({ id: planned.id, change }, { onSuccess: onSaved })
@@ -222,15 +225,15 @@ function PlannedDetail({ planned, data }: { planned: PlannedWorkout; data: Plann
         </p>
       )}
 
-      {planned.raceSessionType === 'simulation' && editable && !skipped && (
+      {editable && !skipped && isSimulation && (
         <Link
-          to="/training/simulation"
+          to={`/training/simulation?planned=${planned.id}`}
           className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-hyrox/40 bg-hyrox/10 px-4 py-3 text-sm"
         >
           <span>
             <span className="block font-semibold">Mit Rennuhr absolvieren</span>
             <span className="block text-fg-muted">
-              Zwischenzeiten je Lauf und Station unter Training → HYROX-Simulation
+              Zwischenzeiten je Lauf und Station – die Einheit gilt danach als erledigt
             </span>
           </span>
           <span aria-hidden="true">→</span>
@@ -253,6 +256,21 @@ function PlannedDetail({ planned, data }: { planned: PlannedWorkout; data: Plann
           onToggleSkipped={() => save({ status: skipped ? 'planned' : 'skipped' })}
           onDelete={deletePlanned}
         />
+      )}
+
+      {editable && !skipped && !isSimulation && (
+        <Link
+          to={`/training/simulation?planned=${planned.id}`}
+          className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-line bg-surface-raised px-4 py-3 text-sm transition hover:border-line-strong"
+        >
+          <span>
+            <span className="block font-semibold">Stattdessen HYROX-Simulation</span>
+            <span className="block text-fg-muted">
+              Im Plan speichern oder gleich mit der Rennuhr starten
+            </span>
+          </span>
+          <span aria-hidden="true">→</span>
+        </Link>
       )}
 
       {isPast && !completed && (
